@@ -7,6 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const originalFs = require('original-fs');
 
+const { installWaylandClipboardWriter } = require('./wayland-clipboard-write.js');
+
 const originalLoad = Module._load;
 const electron = originalLoad.call(Module, 'electron', module, false);
 require('./portal-shell.js').installPortalShell(electron.shell);
@@ -415,6 +417,9 @@ function wrapElectronExports(exports) {
 
 Module._load = function systemElectronLoad(request, parent, isMain) {
   const exports = originalLoad.call(this, request, parent, isMain);
+  if (request.endsWith('/86.background.js')) {
+    installWaylandClipboardWriter(exports, electron);
+  }
   return request === 'electron' || request === 'electron/main'
     ? wrapElectronExports(exports)
     : exports;

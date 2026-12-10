@@ -34,21 +34,18 @@ function installWaylandClipboard({
       return;
     }
     const readApi = editorClipboard.readApi;
-    editorClipboard.readApi = function readWaylandText(data) {
+    editorClipboard.readApi = function readWaylandClipboard(data) {
       if (data?.originalData) {
         // QQ snapshots text before awaiting the reader. Chromium can revoke
         // access to the original DataTransfer when the paste listener returns.
         const hasText = textTypes.some(
           (type) => typeof data[type] === 'string' && data[type].length,
         );
-        if (
-          hasText &&
-          !data.Files?.length &&
-          !data.hasMemImg &&
-          !data.isFolder &&
-          !data.originalData.types?.includes('Files') &&
-          !hasQQFormat()
-        ) {
+        const hasTextTransfer = hasText && !data.Files?.length && !data.isFolder
+          && !data.originalData.types?.includes('Files');
+        const hasPastedImage = data.hasMemImg || Array.from(data.originalData.items || [])
+          .some(item => item.kind === 'file' && item.type === 'image/png');
+        if ((hasTextTransfer || hasPastedImage) && !hasQQFormat()) {
           // An empty native result makes QQ parse this paste event itself,
           // including HTML, line breaks and the editor's text length checks.
           return Promise.resolve({ error: false, items: [] });
@@ -56,6 +53,14 @@ function installWaylandClipboard({
       } else if (data == null) {
         // The editor can also request a paste without a DOM event.
         const formats = clipboard.availableFormats();
+        if (formats.includes('image/png') && !hasQQFormat()) {
+          const png = clipboard.readImage().toPNG();
+          if (png.length) {
+            const transfer = new globalObject.DataTransfer();
+            transfer.items.add(new globalObject.File([png], 'image.png', { type: 'image/png' }));
+            return editorClipboard.read(transfer);
+          }
+        }
         if (
           formats.includes('text/plain') &&
           formats.every((type) => textTypes.includes(type)) &&
