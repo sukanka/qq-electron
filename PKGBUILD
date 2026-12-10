@@ -6,13 +6,13 @@ _md5=005a66c9
 _electron=electron40
 pkgname=qq-electron
 pkgver="${_base_pkgver//-/_}"
-pkgrel=3
+pkgrel=4
 pkgdesc='Tencent QQ running on the system Electron 40 runtime'
 arch=('x86_64')
 url='https://im.qq.com/linuxqq/index.shtml'
 license=('LicenseRef-Tencent-QQ')
-depends=($_electron libssh2 libunwind glib2 xdg-desktop-portal)
-makedepends=('asar' 'git' 'nodejs')
+depends=($_electron libssh2 libunwind glib2 xdg-desktop-portal wayland)
+makedepends=('asar' 'git' 'nodejs' 'wayland-protocols>=1.39')
 optdepends=(
     'gjs: GNOME Wayland screenshot support'
     'libappindicator-gtk3: system tray icon support'
@@ -53,6 +53,18 @@ prepare() {
 }
 
 build() {
+    local protocol_dir
+    protocol_dir=$(pkg-config --variable=pkgdatadir wayland-protocols)/staging/ext-data-control
+    wayland-scanner client-header "${protocol_dir}/ext-data-control-v1.xml" \
+        "${srcdir}/ext-data-control-client-protocol.h"
+    wayland-scanner private-code "${protocol_dir}/ext-data-control-v1.xml" \
+        "${srcdir}/ext-data-control-protocol.c"
+    cc ${CPPFLAGS} ${CFLAGS} -std=gnu23 -fPIC -shared \
+        -I/usr/include/node -I"${srcdir}" $(pkg-config --cflags gthread-2.0 wayland-client) \
+        -o "${srcdir}/wayland-clipboard-offer.node" \
+        "${srcdir}/qq-electron/wayland-clipboard-offer.c" "${srcdir}/ext-data-control-protocol.c" \
+        ${LDFLAGS} $(pkg-config --libs gthread-2.0 wayland-client)
+
     cc ${CPPFLAGS} ${CFLAGS} -fPIC -shared \
         -Wl,-soname,libelectron-compat.so \
         -o "${srcdir}/libelectron-compat.so" \
@@ -102,6 +114,7 @@ package() {
     install -Dm644 "opt/QQ/version.json" -t "${pkgdir}/usr/lib/QQ"
     install -Dm755 "${srcdir}/libelectron-compat.so" -t "${pkgdir}/usr/lib/QQ"
     install -Dm755 "${srcdir}/portal-open-uri.node" -t "${pkgdir}/usr/lib/QQ/resources/app"
+    install -Dm755 "${srcdir}/wayland-clipboard-offer.node" -t "${pkgdir}/usr/lib/QQ/resources/app"
     install -Dm755 "${srcdir}/qq-electron.sh" "${pkgdir}/usr/bin/qq"
 
     cd ${srcdir}/qq-electron

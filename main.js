@@ -7,7 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const originalFs = require('original-fs');
 
-const { installWaylandClipboardWriter } = require('./wayland-clipboard-write.js');
+const { installNativeClipboardService } = require('./native-clipboard-service.js');
+const { openSystemClipboard, loadProfileKey } = require('./system-clipboard.js');
 
 const originalLoad = Module._load;
 const electron = originalLoad.call(Module, 'electron', module, false);
@@ -415,11 +416,38 @@ function wrapElectronExports(exports) {
   return proxy;
 }
 
+let systemClipboard;
+function getSystemClipboard() {
+  if (electron.app.commandLine.getSwitchValue('ozone-platform') !== 'wayland') return null;
+  if (!systemClipboard) {
+    const imageDirectory = path.join(qqDataRoot, 'Cache', 'clipboard-images');
+    systemClipboard = openSystemClipboard({
+      offer: require('./wayland-clipboard-offer.node'),
+      clipboard: electron.clipboard,
+      nativeImage: electron.nativeImage,
+      key: loadProfileKey(qqDataRoot),
+      getTempDir() {
+        fs.mkdirSync(imageDirectory, { recursive: true, mode: 0o700 });
+        return imageDirectory;
+      },
+    });
+  }
+  return systemClipboard;
+}
+
+// QQ loads wrapper.node through process.dlopen directly. The NT session is
+// shared by both ClipboardApi and the editor/viewer native IPC routes.
+const originalDlopen = process.dlopen;
+process.dlopen = function loadQQNativeModule(target, filename) {
+  const result = Reflect.apply(originalDlopen, this, arguments);
+  if (typeof filename === 'string' && path.basename(filename) === 'wrapper.node') {
+    installNativeClipboardService(target.exports, getSystemClipboard);
+  }
+  return result;
+};
+
 Module._load = function systemElectronLoad(request, parent, isMain) {
   const exports = originalLoad.call(this, request, parent, isMain);
-  if (request.endsWith('/86.background.js')) {
-    installWaylandClipboardWriter(exports, electron);
-  }
   return request === 'electron' || request === 'electron/main'
     ? wrapElectronExports(exports)
     : exports;

@@ -80,8 +80,6 @@ module.exports = function loadRendererPreload(loader) {
   require('./disable-updates.js');
   if (!process.contextIsolated) {
     require('./miniapp-browser.js').installMiniAppBrowser();
-    require('./wayland-clipboard.js').installWaylandClipboard({
-      clipboard: require('electron').clipboard,
-    });
+    require('./clipboard-picture-source.js').installClipboardPictureSource();
   }
 };

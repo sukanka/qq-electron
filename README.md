@@ -12,7 +12,7 @@
 - 构建时解密 QQ 的 `application.asar`，再封装为系统 Electron 可读取的标准 ASAR。
 - 重定向 QQ 的 preload，使不同窗口共用兼容入口并正确加载 `major.node`。
 - 补齐辅助窗口继承普通 preload 时缺失的 `proxyInvoke`，复用 QQ 原有 IPC 完成窗口操作。
-- 原生 Wayland 下，QQ 将普通文字和单张聊天图片复制到系统剪贴板，图片以 PNG 格式提供给外部应用。聊天输入框优先读取本次粘贴事件里的文字和图片。
+- 原生 Wayland 下，聊天窗口和图片查看器共用系统剪贴板。QQ 复制的文字和图片可直接粘贴到外部应用，外部应用再次复制后，QQ 会读取新的内容。
 - 兼容 QQ 自带的 V8 code cache 与系统 Electron 的运行环境。
 - 通过一个小型原生兼容库补充 QQ 所需、上游 Electron 未导出的模块注册符号和环境停止状态查询符号。
 - 通过进程内 D-Bus 调用桌面 OpenURI portal 打开外部链接，避免 QQ 原生模块在启动 `xdg-open` 的 fork 回调中崩溃。
@@ -29,6 +29,8 @@ QQ 的版本更新应通过重新构建和升级 AUR 软件包完成。
 - `renderer-preload.js`：加载 QQ 原始 preload，并补充 renderer 字节码加载入口。
 - `window-proxy.js`：补充辅助窗口的 `proxyInvoke`；已有 QQ 原生桥接时保留它。
 - `renderer-modules.js`：观察 QQ renderer 模块加载，供兼容补丁共用。
+- `native-clipboard-service.js` 将 QQ 的单条消息、多条消息和位图写入接口，以及两个粘贴解析接口，接入 `system-clipboard.js`。
+- `wayland-clipboard-offer.c` 通过 `ext-data-control-v1` 读写系统剪贴板。在 niri 等支持该协议的桌面上，一次复制即可同时发布 PNG、文字等公开格式和 QQ 消息格式。桌面未提供该协议时，兼容层使用 Electron 的系统剪贴板。
 - `miniapp-browser.js`：将不支持的小程序卡片点击转为浏览器打开。
 - `code-cache.js`：`resourcesPath` 和 V8 code cache 兼容处理。
 - `disable-updates.js`：阻止 QQ 热更新检查。

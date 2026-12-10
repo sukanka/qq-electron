@@ -1,18 +1,20 @@
 pkgbase = qq-electron
 	pkgdesc = Tencent QQ running on the system Electron 40 runtime
 	pkgver = 3.2.36_55539
-	pkgrel = 3
+	pkgrel = 4
 	url = https://im.qq.com/linuxqq/index.shtml
 	arch = x86_64
 	license = LicenseRef-Tencent-QQ
 	makedepends = asar
 	makedepends = git
 	makedepends = nodejs
+	makedepends = wayland-protocols>=1.39
 	depends = electron40
 	depends = libssh2
 	depends = libunwind
 	depends = glib2
 	depends = xdg-desktop-portal
+	depends = wayland
 	optdepends = gjs: GNOME Wayland screenshot support
 	optdepends = libappindicator-gtk3: system tray icon support
 	optdepends = xdg-desktop-portal-gtk: OpenURI portal backend if the desktop does not provide one
