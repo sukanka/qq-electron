@@ -12,6 +12,7 @@
 - 构建时解密 QQ 的 `application.asar`，再封装为系统 Electron 可读取的标准 ASAR。
 - 重定向 QQ 的 preload，使不同窗口共用兼容入口并正确加载 `major.node`。
 - 补齐辅助窗口继承普通 preload 时缺失的 `proxyInvoke`，复用 QQ 原有 IPC 完成窗口操作。
+- 原生 Wayland 下，聊天输入框从本次粘贴事件读取外部文字，避免粘贴出上一次在 QQ 里复制的图片。
 - 兼容 QQ 自带的 V8 code cache 与系统 Electron 的运行环境。
 - 通过一个小型原生兼容库补充 QQ 所需、上游 Electron 未导出的模块注册符号和环境停止状态查询符号。
 - 通过进程内 D-Bus 调用桌面 OpenURI portal 打开外部链接，避免 QQ 原生模块在启动 `xdg-open` 的 fork 回调中崩溃。
