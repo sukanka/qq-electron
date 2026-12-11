@@ -38,6 +38,39 @@ test('opens through the portal, preserving the URI and Promise<void> API', async
   assert.equal(f.shell.openPath, f.otherMethod);
 });
 
+test('opens the web destination of a QQ warning page, decoding pfurl once', async () => {
+  const calls = [];
+  const f = fixture((url) => calls.push(url));
+  const page = 'https://c.pc.qq.com/middlect.html';
+  const example = `${page}?iscontinue=1&pfurl=https%3A%2F%2Fyacd.askk.cc%2F%23%2Foverview&pfto=qq_builtin&type=0&gjlevel=15&gjsublevel=2810`;
+  const withQuery = 'http://example.org/a%2Fb?text=a%26b&sum=1+2#part';
+  await f.shell.openExternal(example);
+  await f.shell.openExternal(`${page}?pfurl=${encodeURIComponent(withQuery)}`);
+  assert.deepEqual(calls, ['https://yacd.askk.cc/#/overview', withQuery]);
+});
+
+test('passes unrelated URLs and QQ warning pages without a valid web target through', async () => {
+  const page = 'https://c.pc.qq.com/middlect.html';
+  const urls = [
+    'https://c.pc.qq.com.example.org/middlect.html?pfurl=https://example.org',
+    'https://c.pc.qq.com/other.html?pfurl=https://example.org',
+    page,
+    ...[
+      '',
+      '/relative',
+      'https://',
+      'file:///etc/hosts',
+      'mqqapi://action',
+      'javascript:alert(1)',
+      'https://example.org/%00hidden',
+    ].map((target) => `${page}?pfurl=${target}`),
+  ];
+  const calls = [];
+  const f = fixture((url) => calls.push(url));
+  for (const url of urls) await f.shell.openExternal(url);
+  assert.deepEqual(calls, urls);
+});
+
 test('propagates cancellation, unavailable service and timeout without fallback', async () => {
   for (const code of ['ERR_PORTAL_CANCELLED', 'ERR_PORTAL_UNAVAILABLE', 'ERR_PORTAL_TIMEOUT', 'ERR_PORTAL_FAILED']) {
     const error = Object.assign(new Error(code), { code });

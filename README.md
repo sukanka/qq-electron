@@ -47,6 +47,8 @@ QQ 的版本更新应通过重新构建和升级 AUR 软件包完成。
 
 ## 外部链接
 
+点击外部链接时，如果 QQ 给出 `c.pc.qq.com/middlect.html` 提示页，兼容层会提取 `pfurl` 中的 HTTP 或 HTTPS 网页地址，交给默认浏览器直接打开。
+
 打开外部链接需要运行中的用户会话 D-Bus、`xdg-desktop-portal` 以及支持 OpenURI 的桌面后端。桌面未提供相应后端时，可安装 `xdg-desktop-portal-gtk` 并按桌面配置启用。
 
 兼容层保留 `shell.openExternal()` 的 Promise 接口，等待 portal 的 `Response` 后完成；取消、打开失败、服务不可用或超时会拒绝 Promise，不再退回 `xdg-open`。请求不创建辅助进程，也不关闭 Chromium 的 FD 所有权检查。这个改动仅覆盖 `openExternal()`，QQ 其他启动子进程的操作仍可能受到原生 fork 兼容问题影响。
