@@ -1,8 +1,8 @@
 # Maintainer: sukanka
 
-_base_pkgver=3.2.36-55539
-_nt_ver=9.9.38
-_md5=005a66c9
+_base_pkgver=3.2.38-56224
+_nt_ver=9.9.39
+_md5=0e69ce66
 _electron=electron40
 pkgname=qq-electron
 pkgver="${_base_pkgver//-/_}"
@@ -29,7 +29,7 @@ source=(
 )
 sha256sums=('SKIP'
             'b8042dd1f0ce903570a3927eed4fc4e698ed94b96688b90ca5084d0684bffdf2')
-sha256sums_x86_64=('1fe79bc980a022f9d0770fd89320773f709dbb796bb10abd3b3dd70ccc2453bd')
+sha256sums_x86_64=('97a0aca48eeedd461453534e1be94af4ac49f848c0e53a336e3d0fab6b46cc48')
 
 prepare() {
     local source_root="${srcdir}/linuxqq-root"
